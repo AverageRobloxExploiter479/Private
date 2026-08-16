@@ -11,23 +11,38 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v3
       with:
         dotnet-version: '6.0.x'
 
-    - name: Create C# Project
+    - name: Download BepInEx Dependencies
       run: |
-        dotnet new classlib -n PinnedMessageMod -o .
-        rm Class1.cs
+        mkdir -p libs
+        curl -L -o bss.zip https://github.com/BepInEx/BepInEx/releases/download/v6.0.0-pre.1/BepInEx-Unity.IL2CPP-win-x64-6.0.0-pre.1.zip
+        unzip bss.zip -d libs/
+
+    - name: Create C# Project File
+      run: |
+        cat << 'EOF' > PinnedMessageMod.csproj
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net6.0</TargetFramework>
+            <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+          </PropertyGroup>
+          <ItemGroup>
+            <Reference Include="libs/BepInEx/core/*.dll" />
+          </ItemGroup>
+        </Project>
+        EOF
 
     - name: Build Plugin
       run: dotnet build -c Release
 
     - name: Upload Mod Artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: PinnedMessageMod-DLL
         path: bin/Release/net6.0/*.dll
